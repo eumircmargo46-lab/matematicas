@@ -1,371 +1,357 @@
-import { useState, useEffect } from "react";
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MateMágico</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;min-height:100vh;background:linear-gradient(135deg,#EDE9FE,#FEF3C7,#D1FAE5);overflow-x:hidden}
+  /* HEADER */
+  #header{background:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);position:sticky;top:0;z-index:100}
+  #header .logo{font-size:34px}
+  #header .title{font-weight:900;font-size:22px;color:#7C3AED;line-height:1}
+  #header .sub{font-size:12px;color:#9CA3AF}
+  #badge{margin-left:auto;background:#FEF9C3;border-radius:12px;padding:6px 14px;font-weight:700;font-size:13px;color:#D97706}
+  /* TABS */
+  #tabs{display:flex;gap:8px;padding:16px 20px 0;max-width:540px;margin:0 auto}
+  .tab{flex:1;padding:12px 4px;border-radius:14px;border:none;cursor:pointer;font-weight:800;font-size:14px;background:#fff;color:#6B7280;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:all .2s}
+  .tab.active-tab{color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  /* CONTENT */
+  #content{padding:20px 20px 60px;max-width:540px;margin:0 auto}
+  h2{font-weight:900;margin-bottom:16px;font-size:22px}
+  /* LESSON CARDS */
+  .lcard{background:#fff;border-radius:20px;padding:18px 20px;margin-bottom:14px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+  .lcard:hover{transform:scale(1.02)}
+  .licon{font-size:36px;border-radius:50%;width:58px;height:58px;display:flex;align-items:center;justify-content:center}
+  .ltitle{font-weight:800;font-size:17px}
+  .lsub{color:#6B7280;font-size:13px;margin-top:2px}
+  .lbtn{border-radius:12px;padding:5px 14px;font-weight:700;font-size:13px;color:#fff;border:none;cursor:pointer}
+  /* LESSON VIEW */
+  .lv-header{border-radius:24px;padding:26px;color:#fff;text-align:center;margin-bottom:18px}
+  .lv-header .lv-icon{font-size:46px}
+  .lv-header h2{font-size:24px;margin:8px 0}
+  .lv-header p{font-size:15px;opacity:.9}
+  .lv-example{background:#FEF9C3;border-radius:20px;padding:22px;text-align:center;margin-bottom:16px;border:2px dashed #F59E0B}
+  .lv-example .emojis{font-size:34px;margin-bottom:8px}
+  .lv-tip{color:#92400E;font-weight:600;font-size:14px}
+  .back-btn{background:none;border:none;color:#7C3AED;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:16px;display:block}
+  .main-btn{width:100%;padding:16px;border-radius:16px;border:none;color:#fff;font-weight:800;font-size:20px;cursor:pointer;margin-top:8px}
+  /* EXERCISES */
+  .lvl-btns{display:flex;gap:8px;margin-bottom:18px}
+  .lvl-btn{flex:1;padding:10px 4px;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:12px;background:#E5E7EB;color:#6B7280;transition:all .2s}
+  .eq-card{background:#fff;border-radius:24px;padding:30px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.1);margin-bottom:18px}
+  .eq-label{font-size:20px;color:#9CA3AF;margin-bottom:8px}
+  .eq-q{font-size:60px;font-weight:900;margin:10px 0}
+  .eq-input{font-size:30px;width:100%;padding:12px 0;text-align:center;border-radius:14px;outline:none;font-weight:800;color:#1F2937;transition:border .2s}
+  .score-bar{background:#fff;border-radius:20px;padding:14px 20px;display:flex;justify-content:space-around;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+  .score-item{text-align:center}
+  .score-num{font-size:30px;font-weight:900}
+  .score-lbl{color:#6B7280;font-size:12px}
+  /* GAME */
+  .game-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .timer-bar{background:#E5E7EB;border-radius:99px;height:12px;margin-bottom:18px;overflow:hidden}
+  .timer-fill{height:100%;border-radius:99px;transition:width 1s linear,background .3s}
+  .game-card{background:#fff;border-radius:24px;padding:30px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.1);margin-bottom:18px}
+  .game-q{font-size:58px;font-weight:900;color:#3B82F6;margin:10px 0}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt-btn{padding:22px 0;border-radius:18px;border:3px solid #E5E7EB;background:#fff;font-weight:900;font-size:30px;cursor:pointer;transition:transform .1s,border .2s,background .2s}
+  .opt-btn:hover{transform:scale(1.05)}
+  .opt-btn.correct{background:#D1FAE5;border-color:#10B981;color:#10B981}
+  .opt-btn.wrong{background:#FEE2E2;border-color:#EF4444;color:#EF4444}
+  .center{text-align:center}
+  .big-icon{font-size:72px;margin-bottom:12px}
+  .stars{font-size:26px;letter-spacing:4px;margin-top:10px}
+  /* CONFETTI */
+  .confetti-piece{position:fixed;top:-20px;border-radius:50%;animation:fall 1.2s ease-in forwards;pointer-events:none;z-index:999}
+  @keyframes fall{to{transform:translateY(100vh) rotate(360deg);opacity:0}}
+  /* FEEDBACK */
+  .feedback{font-weight:800;font-size:20px;margin-top:10px}
+  .feedback.ok{color:#10B981}
+  .feedback.err{color:#EF4444}
+</style>
+</head>
+<body>
 
-const COLORS = {
-  purple: "#7C3AED", pink: "#EC4899", yellow: "#F59E0B",
-  green: "#10B981", orange: "#F97316", blue: "#3B82F6", red: "#EF4444"
-};
+<div id="header">
+  <div class="logo">⭐</div>
+  <div>
+    <div class="title">MateMágico</div>
+    <div class="sub">Sumas y Restas</div>
+  </div>
+  <div id="badge">🏅 0/4 lecciones</div>
+</div>
 
-const Star = ({ filled }) => (
-  <span style={{ fontSize: 24, color: filled ? COLORS.yellow : "#D1D5DB" }}>★</span>
-);
+<div id="tabs">
+  <button class="tab active-tab" id="tab-lecciones" onclick="switchTab('lecciones')" style="background:#7C3AED">📚 Lecciones</button>
+  <button class="tab" id="tab-ejercicios" onclick="switchTab('ejercicios')">✏️ Ejercicios</button>
+  <button class="tab" id="tab-juego" onclick="switchTab('juego')">🎮 Juego</button>
+</div>
 
-const Confetti = () => {
-  const items = Array.from({ length: 20 }, (_, i) => ({
-    id: i,
-    left: Math.random() * 100,
-    color: Object.values(COLORS)[i % 7],
-    delay: Math.random() * 0.5,
-    dur: 1 + Math.random()
-  }));
-  return (
-    <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 999 }}>
-      {items.map(c => (
-        <div key={c.id} style={{
-          position: "absolute", left: `${c.left}%`, top: "-20px",
-          width: 12, height: 12, borderRadius: "50%", background: c.color,
-          animation: `fall ${c.dur}s ${c.delay}s ease-in forwards`
-        }} />
-      ))}
-      <style>{`@keyframes fall { to { transform: translateY(100vh) rotate(360deg); opacity: 0; } }`}</style>
-    </div>
-  );
-};
+<div id="content"></div>
 
-const mascot = "⭐";
-
-// ── LECCIONES ──────────────────────────────────────────────────────────────
-const lessons = [
-  {
-    id: 0, title: "¿Qué es sumar?", color: COLORS.purple, icon: "➕",
-    content: "Sumar significa juntar dos grupos para saber cuántos hay en total.",
-    example: { a: 3, b: 4, op: "+", emoji: "🍎" },
-    tip: "Imagina que tienes 3 manzanas y te dan 4 más. ¡Ahora tienes 7!"
-  },
-  {
-    id: 1, title: "¿Qué es restar?", color: COLORS.pink, icon: "➖",
-    content: "Restar significa quitar elementos de un grupo para ver cuántos quedan.",
-    example: { a: 8, b: 3, op: "-", emoji: "🌟" },
-    tip: "Si tienes 8 estrellas y regalas 3, ¡te quedan 5!"
-  },
-  {
-    id: 2, title: "Sumas hasta 10", color: COLORS.orange, icon: "🔢",
-    content: "Podemos sumar números pequeños contando con los dedos o con objetos.",
-    example: { a: 5, b: 4, op: "+", emoji: "🐣" },
-    tip: "Cuenta: 5... 6, 7, 8, 9. ¡El resultado es 9!"
-  },
-  {
-    id: 3, title: "Restas hasta 10", color: COLORS.green, icon: "🎯",
-    content: "Para restar, empezamos con el número grande y contamos hacia atrás.",
-    example: { a: 9, b: 4, op: "-", emoji: "🦋" },
-    tip: "9... 8, 7, 6, 5. ¡Contamos 4 hacia atrás y llegamos a 5!"
-  }
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────
+const COLORS={purple:"#7C3AED",pink:"#EC4899",orange:"#F97316",green:"#10B981",blue:"#3B82F6",red:"#EF4444",yellow:"#F59E0B"};
+const LESSONS=[
+  {id:0,title:"¿Qué es sumar?",color:COLORS.purple,icon:"➕",content:"Sumar significa juntar dos grupos para saber cuántos hay en total.",example:{a:3,b:4,op:"+",emoji:"🍎"},tip:"Tienes 3 manzanas y te dan 4 más. ¡Ahora tienes 7!"},
+  {id:1,title:"¿Qué es restar?",color:COLORS.pink,icon:"➖",content:"Restar significa quitar elementos de un grupo para ver cuántos quedan.",example:{a:8,b:3,op:"-",emoji:"🌟"},tip:"Si tienes 8 estrellas y regalas 3, ¡te quedan 5!"},
+  {id:2,title:"Sumas hasta 10",color:COLORS.orange,icon:"🔢",content:"Podemos sumar números pequeños contando con los dedos o con objetos.",example:{a:5,b:4,op:"+",emoji:"🐣"},tip:"Cuenta: 5... 6,7,8,9. ¡El resultado es 9!"},
+  {id:3,title:"Restas hasta 10",color:COLORS.green,icon:"🎯",content:"Para restar, empezamos con el número grande y contamos hacia atrás.",example:{a:9,b:4,op:"-",emoji:"🦋"},tip:"9...8,7,6,5. ¡Contamos 4 hacia atrás y llegamos a 5!"}
 ];
+let doneLessons=[];
+let currentTab="lecciones";
 
-function LessonCard({ lesson, done, onStart }) {
-  return (
-    <div onClick={onStart} style={{
-      background: "#fff", borderRadius: 20, padding: "20px 24px", marginBottom: 16,
-      border: `3px solid ${lesson.color}`, cursor: "pointer",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.1)", transition: "transform .15s",
-      display: "flex", alignItems: "center", gap: 16
-    }}
-      onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"}
-      onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
-    >
-      <div style={{ fontSize: 40, background: lesson.color, borderRadius: "50%", width: 60, height: 60, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {lesson.icon}
-      </div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 800, fontSize: 18, color: lesson.color }}>{lesson.title}</div>
-        <div style={{ color: "#6B7280", fontSize: 14 }}>{lesson.content.slice(0, 55)}…</div>
-      </div>
-      {done ? <span style={{ fontSize: 28 }}>✅</span> : <span style={{ background: lesson.color, color: "#fff", borderRadius: 12, padding: "4px 14px", fontWeight: 700, fontSize: 14 }}>Ver</span>}
-    </div>
-  );
+// TAB COLORS
+const TAB_COLORS={lecciones:COLORS.purple,ejercicios:COLORS.orange,juego:COLORS.blue};
+
+function switchTab(t){
+  currentTab=t;
+  document.querySelectorAll(".tab").forEach(b=>{
+    b.classList.remove("active-tab");
+    b.style.background="#fff"; b.style.color="#6B7280";
+  });
+  const el=document.getElementById("tab-"+t);
+  el.classList.add("active-tab");
+  el.style.background=TAB_COLORS[t]; el.style.color="#fff";
+  if(t==="lecciones") renderLessons();
+  else if(t==="ejercicios") renderExercises();
+  else renderGame();
 }
 
-function LessonView({ lesson, onDone }) {
-  const res = lesson.example.op === "+" ? lesson.example.a + lesson.example.b : lesson.example.a - lesson.example.b;
-  return (
-    <div style={{ maxWidth: 480, margin: "0 auto" }}>
-      <div style={{ background: lesson.color, borderRadius: 24, padding: 28, color: "#fff", textAlign: "center", marginBottom: 20 }}>
-        <div style={{ fontSize: 48 }}>{lesson.icon}</div>
-        <h2 style={{ margin: "8px 0", fontSize: 26 }}>{lesson.title}</h2>
-        <p style={{ fontSize: 16, opacity: .9 }}>{lesson.content}</p>
+// ── CONFETTI ──────────────────────────────────────────────────────────────
+function confetti(){
+  const cols=Object.values(COLORS);
+  for(let i=0;i<22;i++){
+    const d=document.createElement("div");
+    d.className="confetti-piece";
+    d.style.cssText=`left:${Math.random()*100}%;width:11px;height:11px;background:${cols[i%cols.length]};animation-duration:${1+Math.random()}s;animation-delay:${Math.random()*.4}s`;
+    document.body.appendChild(d);
+    d.addEventListener("animationend",()=>d.remove());
+  }
+}
+
+// ── LECCIONES ─────────────────────────────────────────────────────────────
+function renderLessons(){
+  updateBadge();
+  let h=`<h2 style="color:${COLORS.purple}">📚 Aprende con ejemplos</h2>`;
+  LESSONS.forEach(l=>{
+    const done=doneLessons.includes(l.id);
+    h+=`<div class="lcard" onclick="showLesson(${l.id})" style="border:3px solid ${l.color}">
+      <div class="licon" style="background:${l.color}">${l.icon}</div>
+      <div style="flex:1">
+        <div class="ltitle" style="color:${l.color}">${l.title}</div>
+        <div class="lsub">${l.content.slice(0,55)}…</div>
       </div>
-      <div style={{ background: "#FEF9C3", borderRadius: 20, padding: 24, textAlign: "center", marginBottom: 16, border: `2px dashed ${COLORS.yellow}` }}>
-        <div style={{ fontSize: 36, marginBottom: 8 }}>
-          {Array.from({ length: lesson.example.a }, (_, i) => <span key={i}>{lesson.example.emoji}</span>)}
-          <span style={{ margin: "0 8px", fontWeight: 900, fontSize: 32, color: lesson.color }}>{lesson.example.op}</span>
-          {lesson.example.op === "+" && Array.from({ length: lesson.example.b }, (_, i) => <span key={i}>{lesson.example.emoji}</span>)}
-          {lesson.example.op === "-" && <span style={{ fontSize: 22, color: "#9CA3AF" }}>quitar {lesson.example.b}</span>}
-          <span style={{ margin: "0 8px", fontWeight: 900, fontSize: 32, color: "#374151" }}>=</span>
-          <span style={{ fontWeight: 900, fontSize: 38, color: lesson.color }}>{res}</span>
-        </div>
-        <p style={{ color: "#92400E", fontWeight: 600, fontSize: 15 }}>💡 {lesson.tip}</p>
-      </div>
-      <button onClick={onDone} style={{
-        width: "100%", padding: "16px", borderRadius: 16, border: "none",
-        background: lesson.color, color: "#fff", fontWeight: 800, fontSize: 20, cursor: "pointer"
-      }}>¡Entendido! ✅</button>
+      ${done?'<span style="font-size:26px">✅</span>':`<button class="lbtn" style="background:${l.color}">Ver</button>`}
+    </div>`;
+  });
+  document.getElementById("content").innerHTML=h;
+}
+
+function showLesson(id){
+  const l=LESSONS[id];
+  const res=l.example.op==="+"?l.example.a+l.example.b:l.example.a-l.example.b;
+  const emojisA=l.example.emoji.repeat(l.example.a);
+  const emojisB=l.example.op==="+"?l.example.emoji.repeat(l.example.b):`<span style="color:#9CA3AF;font-size:20px">quitar ${l.example.b}</span>`;
+  document.getElementById("content").innerHTML=`
+    <button class="back-btn" onclick="renderLessons()">← Volver</button>
+    <div class="lv-header" style="background:${l.color}">
+      <div class="lv-icon">${l.icon}</div>
+      <h2>${l.title}</h2>
+      <p>${l.content}</p>
     </div>
-  );
+    <div class="lv-example">
+      <div class="emojis" style="font-size:32px">${emojisA} <span style="font-weight:900;font-size:30px;color:${l.color}">${l.example.op}</span> ${emojisB} <span style="font-weight:900;font-size:30px">=</span> <span style="font-weight:900;font-size:36px;color:${l.color}">${res}</span></div>
+      <p class="lv-tip">💡 ${l.tip}</p>
+    </div>
+    <button class="main-btn" style="background:${l.color}" onclick="completeLesson(${l.id})">¡Entendido! ✅</button>
+  `;
+}
+
+function completeLesson(id){
+  if(!doneLessons.includes(id)) doneLessons.push(id);
+  confetti();
+  renderLessons();
+}
+
+function updateBadge(){
+  document.getElementById("badge").textContent=`🏅 ${doneLessons.length}/4 lecciones`;
 }
 
 // ── EJERCICIOS ─────────────────────────────────────────────────────────────
-function genQ(lvl) {
-  const max = lvl === 0 ? 5 : lvl === 1 ? 10 : 20;
-  const op = Math.random() > .5 ? "+" : "-";
-  let a = Math.floor(Math.random() * max) + 1;
-  let b = Math.floor(Math.random() * max) + 1;
-  if (op === "-" && b > a) [a, b] = [b, a];
-  return { a, b, op, ans: op === "+" ? a + b : a - b };
+let exLvl=0,exScore=0,exTotal=0,exQ=null,exAnswered=false;
+const LVL_MAX=[5,10,20];
+const LVL_COLORS=[COLORS.green,COLORS.orange,COLORS.purple];
+const LVL_LABELS=["Fácil (hasta 5)","Medio (hasta 10)","Difícil (hasta 20)"];
+
+function genQ(lvl){
+  const max=LVL_MAX[lvl];
+  const op=Math.random()>.5?"+":"-";
+  let a=Math.floor(Math.random()*max)+1;
+  let b=Math.floor(Math.random()*max)+1;
+  if(op==="-"&&b>a){let t=a;a=b;b=t;}
+  return{a,b,op,ans:op==="+"?a+b:a-b};
 }
 
-function Exercises() {
-  const [lvl, setLvl] = useState(0);
-  const [q, setQ] = useState(() => genQ(0));
-  const [input, setInput] = useState("");
-  const [status, setStatus] = useState(null); // null | "ok" | "err"
-  const [score, setScore] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [showConfetti, setShowConfetti] = useState(false);
-
-  const check = () => {
-    if (input === "") return;
-    const correct = parseInt(input) === q.ans;
-    setStatus(correct ? "ok" : "err");
-    setTotal(t => t + 1);
-    if (correct) {
-      setScore(s => s + 1);
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 1500);
-    }
-  };
-
-  const next = () => {
-    setQ(genQ(lvl));
-    setInput("");
-    setStatus(null);
-  };
-
-  const lvlColors = [COLORS.green, COLORS.orange, COLORS.purple];
-  const lvlLabels = ["Fácil (hasta 5)", "Medio (hasta 10)", "Difícil (hasta 20)"];
-
-  return (
-    <div style={{ maxWidth: 480, margin: "0 auto" }}>
-      {showConfetti && <Confetti />}
-      <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-        {lvlLabels.map((l, i) => (
-          <button key={i} onClick={() => { setLvl(i); setQ(genQ(i)); setInput(""); setStatus(null); }}
-            style={{ flex: 1, padding: "10px 4px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 12,
-              background: lvl === i ? lvlColors[i] : "#E5E7EB", color: lvl === i ? "#fff" : "#6B7280" }}>
-            {l}
-          </button>
-        ))}
-      </div>
-      <div style={{ background: "#fff", borderRadius: 24, padding: 32, textAlign: "center", boxShadow: "0 6px 24px rgba(0,0,0,0.1)", border: `3px solid ${lvlColors[lvl]}` }}>
-        <div style={{ fontSize: 22, color: "#6B7280", marginBottom: 4 }}>¿Cuánto es?</div>
-        <div style={{ fontSize: 64, fontWeight: 900, color: lvlColors[lvl], margin: "12px 0" }}>
-          {q.a} {q.op} {q.b} = ?
-        </div>
-        <input type="number" value={input} onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && (status ? next() : check())}
-          placeholder="Tu respuesta" disabled={!!status}
-          style={{ fontSize: 32, width: "100%", padding: "12px 0", textAlign: "center", border: `3px solid ${status === "ok" ? COLORS.green : status === "err" ? COLORS.red : "#D1D5DB"}`,
-            borderRadius: 14, outline: "none", fontWeight: 800, color: "#1F2937", boxSizing: "border-box", background: status === "ok" ? "#D1FAE5" : status === "err" ? "#FEE2E2" : "#fff" }} />
-        {status === "ok" && <div style={{ color: COLORS.green, fontWeight: 800, fontSize: 22, marginTop: 12 }}>¡Correcto! 🎉</div>}
-        {status === "err" && <div style={{ color: COLORS.red, fontWeight: 800, fontSize: 18, marginTop: 12 }}>Inténtalo otra vez 💪 La respuesta es {q.ans}</div>}
-        <button onClick={status ? next : check}
-          style={{ marginTop: 18, width: "100%", padding: 16, borderRadius: 16, border: "none",
-            background: lvlColors[lvl], color: "#fff", fontWeight: 800, fontSize: 20, cursor: "pointer" }}>
-          {status ? "Siguiente ➡️" : "Comprobar ✔️"}
-        </button>
-      </div>
-      <div style={{ marginTop: 20, background: "#fff", borderRadius: 20, padding: "16px 24px", display: "flex", justifyContent: "space-around", boxShadow: "0 4px 12px rgba(0,0,0,.08)" }}>
-        <div style={{ textAlign: "center" }}><div style={{ fontSize: 32, fontWeight: 900, color: COLORS.green }}>{score}</div><div style={{ color: "#6B7280", fontSize: 13 }}>Correctas</div></div>
-        <div style={{ textAlign: "center" }}><div style={{ fontSize: 32, fontWeight: 900, color: COLORS.orange }}>{total}</div><div style={{ color: "#6B7280", fontSize: 13 }}>Total</div></div>
-        <div style={{ textAlign: "center" }}><div style={{ fontSize: 32, fontWeight: 900, color: COLORS.purple }}>{total ? Math.round(score / total * 100) : 0}%</div><div style={{ color: "#6B7280", fontSize: 13 }}>Aciertos</div></div>
-      </div>
+function renderExercises(){
+  exQ=genQ(exLvl); exAnswered=false;
+  const c=LVL_COLORS[exLvl];
+  let lvlBtns=LVL_LABELS.map((l,i)=>`<button class="lvl-btn" id="lvlb${i}" onclick="setLvl(${i})" style="${exLvl===i?`background:${LVL_COLORS[i]};color:#fff`:`background:#E5E7EB;color:#6B7280`}">${l}</button>`).join("");
+  document.getElementById("content").innerHTML=`
+    <div class="lvl-btns">${lvlBtns}</div>
+    <div class="eq-card" id="eq-card" style="border:3px solid ${c}">
+      <div class="eq-label">¿Cuánto es?</div>
+      <div class="eq-q" id="eq-q" style="color:${c}">${exQ.a} ${exQ.op} ${exQ.b} = ?</div>
+      <input class="eq-input" id="eq-inp" type="number" placeholder="Tu respuesta" style="border:3px solid #D1D5DB" onkeydown="if(event.key==='Enter')exCheck()"/>
+      <div id="eq-feedback" class="feedback"></div>
     </div>
-  );
+    <button class="main-btn" id="eq-btn" style="background:${c}" onclick="exCheck()">Comprobar ✔️</button>
+    <div class="score-bar" style="margin-top:18px">
+      <div class="score-item"><div class="score-num" style="color:${COLORS.green}" id="sc-ok">${exScore}</div><div class="score-lbl">Correctas</div></div>
+      <div class="score-item"><div class="score-num" style="color:${COLORS.orange}" id="sc-tot">${exTotal}</div><div class="score-lbl">Total</div></div>
+      <div class="score-item"><div class="score-num" style="color:${COLORS.purple}" id="sc-pct">${exTotal?Math.round(exScore/exTotal*100):0}%</div><div class="score-lbl">Aciertos</div></div>
+    </div>
+  `;
+  document.getElementById("eq-inp").focus();
+}
+
+function setLvl(i){exLvl=i;renderExercises();}
+
+function exCheck(){
+  if(exAnswered){exAnswered=false;exQ=genQ(exLvl);renderExQ();return;}
+  const inp=document.getElementById("eq-inp");
+  const val=inp.value.trim();
+  if(val==="")return;
+  const ans=parseInt(val);
+  const ok=ans===exQ.ans;
+  exTotal++;
+  if(ok){exScore++;confetti();}
+  exAnswered=true;
+  const c=LVL_COLORS[exLvl];
+  inp.style.border=`3px solid ${ok?COLORS.green:COLORS.red}`;
+  inp.style.background=ok?"#D1FAE5":"#FEE2E2";
+  inp.disabled=true;
+  const fb=document.getElementById("eq-feedback");
+  fb.className="feedback "+(ok?"ok":"err");
+  fb.textContent=ok?"¡Correcto! 🎉":`La respuesta es ${exQ.ans} 💪`;
+  document.getElementById("eq-btn").textContent="Siguiente ➡️";
+  document.getElementById("sc-ok").textContent=exScore;
+  document.getElementById("sc-tot").textContent=exTotal;
+  document.getElementById("sc-pct").textContent=Math.round(exScore/exTotal*100)+"%";
+}
+
+function renderExQ(){
+  const c=LVL_COLORS[exLvl];
+  document.getElementById("eq-q").style.color=c;
+  document.getElementById("eq-q").textContent=`${exQ.a} ${exQ.op} ${exQ.b} = ?`;
+  const inp=document.getElementById("eq-inp");
+  inp.value=""; inp.disabled=false;
+  inp.style.border="3px solid #D1D5DB"; inp.style.background="#fff";
+  document.getElementById("eq-feedback").textContent="";
+  document.getElementById("eq-btn").textContent="Comprobar ✔️";
+  inp.focus();
 }
 
 // ── JUEGO ──────────────────────────────────────────────────────────────────
-function Game() {
-  const [q, setQ] = useState(null);
-  const [opts, setOpts] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
-  const [time, setTime] = useState(10);
-  const [running, setRunning] = useState(false);
-  const [over, setOver] = useState(false);
-  const [showConfetti, setShowConfetti] = useState(false);
+let gScore=0,gLives=3,gTime=10,gRunning=false,gOver=false,gQ=null,gOpts=[],gSelected=false,gTimer=null;
 
-  const newQ = () => {
-    const nq = genQ(1);
-    const wrong = new Set([nq.ans]);
-    while (wrong.size < 4) wrong.add(nq.ans + Math.floor(Math.random() * 7) - 3);
-    const arr = [...wrong].sort(() => Math.random() - .5);
-    setQ(nq); setOpts(arr); setSelected(null); setTime(10);
-  };
+function renderGame(){
+  gRunning=false;gOver=false;
+  document.getElementById("content").innerHTML=`
+    <div class="center">
+      <div class="big-icon">🎮</div>
+      <h2 style="color:${COLORS.purple};font-size:26px;margin-bottom:8px">¡Juego de Matemáticas!</h2>
+      <p style="color:#6B7280;margin-bottom:28px">Elige la respuesta correcta antes de que se acabe el tiempo.<br>¡Tienes 3 vidas!</p>
+      <button class="main-btn" style="background:${COLORS.purple};max-width:260px;margin:0 auto" onclick="startGame()">¡Jugar! 🚀</button>
+    </div>`;
+}
 
-  const start = () => { setScore(0); setLives(3); setOver(false); setRunning(true); newQ(); };
+function startGame(){
+  gScore=0;gLives=3;gOver=false;gRunning=true;
+  newGameQ();
+}
 
-  useEffect(() => {
-    if (!running || over) return;
-    const t = setInterval(() => {
-      setTime(prev => {
-        if (prev <= 1) {
-          clearInterval(t);
-          setLives(l => { const nl = l - 1; if (nl <= 0) { setOver(true); setRunning(false); } return nl; });
-          setTimeout(newQ, 600);
-          return 10;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [running, over, q]);
-
-  const pick = (v) => {
-    if (selected !== null) return;
-    setSelected(v);
-    if (v === q.ans) {
-      setScore(s => s + 1);
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 1200);
-      setTimeout(newQ, 800);
-    } else {
-      setLives(l => { const nl = l - 1; if (nl <= 0) { setOver(true); setRunning(false); } return nl; });
-      setTimeout(newQ, 1000);
+function newGameQ(){
+  if(gTimer)clearInterval(gTimer);
+  gQ=genQ(1);
+  const wrong=new Set([gQ.ans]);
+  while(wrong.size<4) wrong.add(gQ.ans+Math.floor(Math.random()*7)-3);
+  gOpts=[...wrong].sort(()=>Math.random()-.5);
+  gSelected=false; gTime=10;
+  renderGameUI();
+  gTimer=setInterval(()=>{
+    gTime--;
+    const fill=document.getElementById("timer-fill");
+    if(fill){fill.style.width=(gTime/10*100)+"%";fill.style.background=gTime>5?COLORS.green:gTime>2?COLORS.yellow:COLORS.red;}
+    if(gTime<=0){
+      clearInterval(gTimer);
+      gLives--;
+      if(gLives<=0){endGame();return;}
+      updateLives();
+      setTimeout(newGameQ,400);
     }
-  };
-
-  const barPct = (time / 10) * 100;
-  const barColor = time > 5 ? COLORS.green : time > 2 ? COLORS.yellow : COLORS.red;
-
-  if (!running && !over) return (
-    <div style={{ maxWidth: 420, margin: "0 auto", textAlign: "center" }}>
-      <div style={{ fontSize: 80, marginBottom: 16 }}>🎮</div>
-      <h2 style={{ fontSize: 28, fontWeight: 900, color: COLORS.purple, marginBottom: 8 }}>¡Juego de Matemáticas!</h2>
-      <p style={{ color: "#6B7280", fontSize: 16, marginBottom: 28 }}>Elige la respuesta correcta antes de que se acabe el tiempo. ¡Tienes 3 vidas!</p>
-      <button onClick={start} style={{ padding: "18px 48px", borderRadius: 20, border: "none", background: COLORS.purple, color: "#fff", fontWeight: 800, fontSize: 22, cursor: "pointer" }}>¡Jugar! 🚀</button>
-    </div>
-  );
-
-  if (over) return (
-    <div style={{ maxWidth: 420, margin: "0 auto", textAlign: "center" }}>
-      <div style={{ fontSize: 72 }}>😢</div>
-      <h2 style={{ fontWeight: 900, fontSize: 30, color: COLORS.red }}>¡Juego terminado!</h2>
-      <div style={{ background: "#fff", borderRadius: 24, padding: 28, margin: "20px 0", boxShadow: "0 6px 20px rgba(0,0,0,.1)" }}>
-        <div style={{ fontSize: 64, fontWeight: 900, color: COLORS.purple }}>{score}</div>
-        <div style={{ color: "#6B7280", fontSize: 18 }}>respuestas correctas</div>
-        <div style={{ marginTop: 12 }}>
-          {Array.from({ length: 5 }, (_, i) => <Star key={i} filled={i < Math.min(score, 5)} />)}
-        </div>
-      </div>
-      <button onClick={start} style={{ padding: "16px 40px", borderRadius: 18, border: "none", background: COLORS.purple, color: "#fff", fontWeight: 800, fontSize: 20, cursor: "pointer" }}>Jugar de nuevo 🔄</button>
-    </div>
-  );
-
-  return (
-    <div style={{ maxWidth: 420, margin: "0 auto" }}>
-      {showConfetti && <Confetti />}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <div style={{ fontWeight: 800, fontSize: 22, color: COLORS.purple }}>⭐ {score}</div>
-        <div style={{ fontWeight: 800, fontSize: 20, color: COLORS.red }}>{Array.from({ length: 3 }, (_, i) => i < lives ? "❤️" : "🖤").join(" ")}</div>
-      </div>
-      <div style={{ background: "#E5E7EB", borderRadius: 99, height: 12, marginBottom: 20, overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${barPct}%`, background: barColor, borderRadius: 99, transition: "width 1s linear, background .3s" }} />
-      </div>
-      <div style={{ background: "#fff", borderRadius: 24, padding: 32, textAlign: "center", boxShadow: "0 6px 24px rgba(0,0,0,.1)", marginBottom: 20 }}>
-        <div style={{ fontSize: 18, color: "#9CA3AF" }}>¿Cuánto es?</div>
-        <div style={{ fontSize: 60, fontWeight: 900, color: COLORS.blue, margin: "10px 0" }}>{q.a} {q.op} {q.b}</div>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        {opts.map((v, i) => {
-          let bg = "#fff", border = "3px solid #E5E7EB", color = "#1F2937";
-          if (selected !== null) {
-            if (v === q.ans) { bg = "#D1FAE5"; border = `3px solid ${COLORS.green}`; color = COLORS.green; }
-            else if (v === selected) { bg = "#FEE2E2"; border = `3px solid ${COLORS.red}`; color = COLORS.red; }
-          }
-          return (
-            <button key={i} onClick={() => pick(v)}
-              style={{ padding: "22px 0", borderRadius: 18, border, background: bg, color, fontWeight: 900, fontSize: 30, cursor: "pointer", transition: "transform .1s" }}
-              onMouseEnter={e => { if (!selected) e.currentTarget.style.transform = "scale(1.05)"; }}
-              onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
-              {v}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+  },1000);
 }
 
-// ── APP ────────────────────────────────────────────────────────────────────
-export default function App() {
-  const [tab, setTab] = useState("lecciones");
-  const [activeLesson, setActiveLesson] = useState(null);
-  const [doneLessons, setDoneLessons] = useState([]);
-
-  const tabs = [
-    { id: "lecciones", label: "Lecciones", icon: "📚", color: COLORS.purple },
-    { id: "ejercicios", label: "Ejercicios", icon: "✏️", color: COLORS.orange },
-    { id: "juego", label: "Juego", icon: "🎮", color: COLORS.blue },
-  ];
-
-  const activeTab = tabs.find(t => t.id === tab);
-
-  return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(135deg,#EDE9FE 0%,#FEF3C7 50%,#D1FAE5 100%)", fontFamily: "'Segoe UI', sans-serif" }}>
-      {/* Header */}
-      <div style={{ background: "#fff", padding: "16px 24px", display: "flex", alignItems: "center", gap: 12, boxShadow: "0 2px 12px rgba(0,0,0,.08)", position: "sticky", top: 0, zIndex: 100 }}>
-        <span style={{ fontSize: 36 }}>{mascot}</span>
-        <div>
-          <div style={{ fontWeight: 900, fontSize: 22, color: COLORS.purple, lineHeight: 1 }}>MateMágico</div>
-          <div style={{ fontSize: 12, color: "#9CA3AF" }}>Sumas y Restas</div>
-        </div>
-        <div style={{ marginLeft: "auto", background: "#FEF9C3", borderRadius: 12, padding: "6px 14px", fontWeight: 700, fontSize: 14, color: COLORS.yellow }}>
-          🏅 {doneLessons.length}/{lessons.length} lecciones
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: 8, padding: "16px 20px 0", maxWidth: 540, margin: "0 auto" }}>
-        {tabs.map(t => (
-          <button key={t.id} onClick={() => { setTab(t.id); setActiveLesson(null); }}
-            style={{ flex: 1, padding: "12px 4px", borderRadius: 14, border: "none", cursor: "pointer", fontWeight: 800, fontSize: 14,
-              background: tab === t.id ? t.color : "#fff",
-              color: tab === t.id ? "#fff" : "#6B7280",
-              boxShadow: tab === t.id ? `0 4px 14px ${t.color}55` : "0 2px 8px rgba(0,0,0,.06)",
-              transition: "all .2s" }}>
-            {t.icon} {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Content */}
-      <div style={{ padding: "20px 20px 40px", maxWidth: 540, margin: "0 auto" }}>
-        {tab === "lecciones" && !activeLesson && (
-          <>
-            <h2 style={{ fontWeight: 900, color: COLORS.purple, marginBottom: 16 }}>📚 Aprende con ejemplos</h2>
-            {lessons.map(l => (
-              <LessonCard key={l.id} lesson={l} done={doneLessons.includes(l.id)} onStart={() => setActiveLesson(l)} />
-            ))}
-          </>
-        )}
-        {tab === "lecciones" && activeLesson && (
-          <>
-            <button onClick={() => setActiveLesson(null)} style={{ background: "none", border: "none", color: COLORS.purple, fontWeight: 700, fontSize: 16, cursor: "pointer", marginBottom: 16 }}>← Volver</button>
-            <LessonView lesson={activeLesson} onDone={() => { setDoneLessons(d => d.includes(activeLesson.id) ? d : [...d, activeLesson.id]); setActiveLesson(null); }} />
-          </>
-        )}
-        {tab === "ejercicios" && <Exercises />}
-        {tab === "juego" && <Game />}
-      </div>
+function renderGameUI(){
+  const hearts=Array.from({length:3},(_,i)=>i<gLives?"❤️":"🖤").join(" ");
+  document.getElementById("content").innerHTML=`
+    <div class="game-meta">
+      <span style="font-weight:800;font-size:22px;color:${COLORS.purple}">⭐ <span id="g-score">${gScore}</span></span>
+      <span style="font-weight:800;font-size:20px" id="g-lives">${hearts}</span>
     </div>
-  );
+    <div class="timer-bar"><div id="timer-fill" class="timer-fill" style="width:100%;background:${COLORS.green}"></div></div>
+    <div class="game-card">
+      <div style="font-size:18px;color:#9CA3AF">¿Cuánto es?</div>
+      <div class="game-q">${gQ.a} ${gQ.op} ${gQ.b}</div>
+    </div>
+    <div class="opts" id="opts">
+      ${gOpts.map((v,i)=>`<button class="opt-btn" id="opt${i}" onclick="pickOpt(${v},${i})">${v}</button>`).join("")}
+    </div>`;
 }
+
+function pickOpt(v,idx){
+  if(gSelected)return;
+  gSelected=true;
+  clearInterval(gTimer);
+  const correct=v===gQ.ans;
+  document.querySelectorAll(".opt-btn").forEach((b,i)=>{
+    if(gOpts[i]===gQ.ans) b.classList.add("correct");
+  });
+  if(!correct) document.getElementById("opt"+idx).classList.add("wrong");
+  else{gScore++;confetti();}
+  if(!correct){gLives--;if(gLives<=0){setTimeout(endGame,900);return;}}
+  document.getElementById("g-score").textContent=gScore;
+  updateLives();
+  setTimeout(newGameQ,900);
+}
+
+function updateLives(){
+  const el=document.getElementById("g-lives");
+  if(el) el.textContent=Array.from({length:3},(_,i)=>i<gLives?"❤️":"🖤").join(" ");
+}
+
+function endGame(){
+  clearInterval(gTimer);
+  gRunning=false;gOver=true;
+  const stars=Math.min(gScore,5);
+  document.getElementById("content").innerHTML=`
+    <div class="center">
+      <div class="big-icon">😢</div>
+      <h2 style="color:${COLORS.red};font-size:28px">¡Juego terminado!</h2>
+      <div style="background:#fff;border-radius:24px;padding:28px;margin:20px 0;box-shadow:0 6px 20px rgba(0,0,0,.1)">
+        <div style="font-size:62px;font-weight:900;color:${COLORS.purple}">${gScore}</div>
+        <div style="color:#6B7280;font-size:18px">respuestas correctas</div>
+        <div class="stars">${"★".repeat(stars)}${"☆".repeat(5-stars)}</div>
+      </div>
+      <button class="main-btn" style="background:${COLORS.purple};max-width:260px;margin:0 auto" onclick="startGame()">Jugar de nuevo 🔄</button>
+    </div>`;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderLessons();
+</script>
+</body>
+</html>
+
